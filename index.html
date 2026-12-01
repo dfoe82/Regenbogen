@@ -2407,11 +2407,12 @@
     // ============================================================
     // KONFIGURATION (Kindernamen, Standardzeiten, Mittagessenpreis)
     // ============================================================
-    const APP_VERSION = "1.65.0";
+    const APP_VERSION = "1.65.1";
 
     // Versionshistorie (neueste zuerst) – wird in Konfiguration → Versionshistorie angezeigt.
     // Bei jeder neuen Version hier oben einen Eintrag ergänzen.
     const VERSION_HISTORY = [
+      { v: "1.65.1", date: "01.12.2026", items: ["Elterntext Mittagessen: Eine Einzahlung im laufenden Monat wird zuerst mit dem Offenen aus den Vormonaten verrechnet. Vorher stand dort z. B. „offener Betrag aus den Vormonaten 25,00 €“, obwohl die 25,00 € schon bezahlt waren."] },
       { v: "1.65.0", date: "10.11.2026", items: ["Mittagessen → neuer Reiter „Protokoll“: Einzahlungen erfasst/geändert/gelöscht mit Datum und Uhrzeit (wird mit der Cloud abgeglichen)", "Roter Zähler am Mittagessen-Symbol der Übersicht, wenn für vergangene Monate noch Zahlungen offen sind", "Zahlungserinnerungen für die Eltern (freundlich und 2. Erinnerung): im Reiter „Nachricht“ je Kind und als Sammel-Erinnerung in der Liste; Wortlaut änderbar unter Konfiguration → Elterntexte Mittagessen"] },
       { v: "1.64.4", date: "10.11.2026", items: ["Fehler behoben: Wurde der Monat erst im Folgemonat bezahlt (z. B. Oktober am 10.11.), blieb der Betrag trotz Einzahlung offen. Neues Feld „Zahlung für“ bei der Einzahlung (vorbelegt mit dem angezeigten Monat); bereits erfasste Einzahlungen lassen sich über „Bearbeiten“ dem richtigen Monat zuordnen"] },
       { v: "1.64.3", date: "09.11.2026", items: ["Einzahlung erfassen: Das Betragsfeld ist mit dem zu zahlenden (offenen) Betrag vorbelegt und kann geändert werden"] },
@@ -5752,15 +5753,17 @@
       const vars = { Kind: childName, Monat: monthName, Jahr: String(year), Betrag: fmtEuro(toPay), Guthaben: "", Rest: "", Vormonat: "", Verfuegbar: "", Verrechnet: "" };
       let key = "plain";
       if (acct) {
+        // Was vor den Kosten dieses Monats zur Verfügung steht: Stand Monatsanfang plus
+        // Einzahlungen im Monat. Eine Einzahlung im Monat gleicht zuerst Offenes aus Vormonaten aus.
         const verfuegbar = acct.anfang + acct.einzahlungen;
         vars.Guthaben = fmtEuro(Math.max(0, acct.ende));
         vars.Rest = fmtEuro(Math.max(0, -acct.ende));
-        vars.Vormonat = fmtEuro(Math.max(0, -acct.anfang));
+        vars.Vormonat = fmtEuro(Math.max(0, -verfuegbar));
         vars.Verfuegbar = fmtEuro(Math.max(0, verfuegbar));
         vars.Verrechnet = fmtEuro(Math.min(toPay, Math.max(0, verfuegbar)));
         if (acct.ende >= 0.005) key = "covered";
         else if (acct.ende >= -0.005) key = "used";
-        else if (acct.anfang < 0) key = "carry";
+        else if (verfuegbar < -0.005) key = "carry";
         else if (verfuegbar < 0.005) key = "plain";
         else key = "partial";
       }
