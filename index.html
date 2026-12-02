@@ -2407,11 +2407,12 @@
     // ============================================================
     // KONFIGURATION (Kindernamen, Standardzeiten, Mittagessenpreis)
     // ============================================================
-    const APP_VERSION = "1.65.1";
+    const APP_VERSION = "1.65.2";
 
     // Versionshistorie (neueste zuerst) – wird in Konfiguration → Versionshistorie angezeigt.
     // Bei jeder neuen Version hier oben einen Eintrag ergänzen.
     const VERSION_HISTORY = [
+      { v: "1.65.2", date: "02.12.2026", items: ["Mittagessen: Eine Einzahlung mit „Zahlung für November“ erscheint nicht mehr schon beim Oktober als Guthaben", "Unterlagen: Sind Unterlagen ausgewählt, verdeckt die Leiste mit Drucken, E-Mail und Sammel-PDF die unterste Unterlage nicht mehr."] },
       { v: "1.65.1", date: "01.12.2026", items: ["Elterntext Mittagessen: Eine Einzahlung im laufenden Monat wird zuerst mit dem Offenen aus den Vormonaten verrechnet. Vorher stand dort z. B. „offener Betrag aus den Vormonaten 25,00 €“, obwohl die 25,00 € schon bezahlt waren."] },
       { v: "1.65.0", date: "10.11.2026", items: ["Mittagessen → neuer Reiter „Protokoll“: Einzahlungen erfasst/geändert/gelöscht mit Datum und Uhrzeit (wird mit der Cloud abgeglichen)", "Roter Zähler am Mittagessen-Symbol der Übersicht, wenn für vergangene Monate noch Zahlungen offen sind", "Zahlungserinnerungen für die Eltern (freundlich und 2. Erinnerung): im Reiter „Nachricht“ je Kind und als Sammel-Erinnerung in der Liste; Wortlaut änderbar unter Konfiguration → Elterntexte Mittagessen"] },
       { v: "1.64.4", date: "10.11.2026", items: ["Fehler behoben: Wurde der Monat erst im Folgemonat bezahlt (z. B. Oktober am 10.11.), blieb der Betrag trotz Einzahlung offen. Neues Feld „Zahlung für“ bei der Einzahlung (vorbelegt mit dem angezeigten Monat); bereits erfasste Einzahlungen lassen sich über „Bearbeiten“ dem richtigen Monat zuordnen"] },
@@ -5978,7 +5979,8 @@
       if (loadConfig().msgUseCredit === false || startYM === null || ym < startYM) return { cost: cost, vorher: 0, bal: cost > 0.004 ? -cost : 0, noAcct: true };
       const now = new Date();
       const todayStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-      const paid = pays.filter(function(x) { return x.date <= todayStr; }).reduce(function(a, x) { return a + (parseFloat(x.amount) || 0); }, 0);
+      // Einzahlungen mit „Zahlung für“ zählen erst ab dem gewählten Monat. Ohne diese Angabe gelten sie wie bisher als allgemeines Guthaben.
+      const paid = pays.filter(function(x) { return x.date <= todayStr && (typeof x.forYM !== "number" || x.forYM <= ym); }).reduce(function(a, x) { return a + (parseFloat(x.amount) || 0); }, 0);
       const vorher = paid - (ym > startYM ? sumMealCosts(child, startYM, ym - 1) : 0);
       return { cost: cost, vorher: vorher, bal: vorher - cost, noAcct: false, noPay: !pays.length };
     }
@@ -8297,6 +8299,9 @@
       if (!bar) return;
       bar.style.display = docsSelection.length ? "flex" : "none";
       document.getElementById("docsSelCount").textContent = docsSelection.length + " ausgewählt – Reihenfolge wie nummeriert";
+      // Platz unter der Liste, damit die eingeblendete Leiste die untersten Unterlagen nicht verdeckt
+      const list = document.getElementById("docsList");
+      if (list) list.style.paddingBottom = docsSelection.length ? (bar.offsetHeight + 24) + "px" : "";
     }
     let pdfLibReady = null;
     function loadPdfLib() {
